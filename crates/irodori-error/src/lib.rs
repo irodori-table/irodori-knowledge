@@ -11,6 +11,37 @@ pub const CRATE_NAME: &str = "irodori-error";
 
 pub type Result<T> = std::result::Result<T, IrodoriError>;
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct CommandResult<T> {
+    pub ok: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub data: Option<T>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub error: Option<IrodoriError>,
+}
+
+impl<T> CommandResult<T> {
+    pub fn success(data: T) -> Self {
+        Self {
+            ok: true,
+            data: Some(data),
+            error: None,
+        }
+    }
+
+    pub fn failure(error: IrodoriError) -> Self {
+        Self {
+            ok: false,
+            data: None,
+            error: Some(error),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename_all = "camelCase")]
@@ -179,6 +210,32 @@ mod tests {
         assert_eq!(
             IrodoriError::from("connect failed: refused").kind,
             IrodoriErrorKind::Connection
+        );
+    }
+
+    #[test]
+    fn command_result_envelope_serializes_success_and_failure() {
+        assert_eq!(
+            serde_json::to_value(CommandResult::success(42_u32)).unwrap(),
+            json!({
+                "ok": true,
+                "data": 42
+            })
+        );
+
+        assert_eq!(
+            serde_json::to_value(CommandResult::<u32>::failure(IrodoriError::validation(
+                "connection id is required"
+            )))
+            .unwrap(),
+            json!({
+                "ok": false,
+                "error": {
+                    "kind": "validation",
+                    "message": "connection id is required",
+                    "retryable": false
+                }
+            })
         );
     }
 }
