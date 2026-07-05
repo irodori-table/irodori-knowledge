@@ -14,7 +14,7 @@ Shared error, job, and knowledge-store crates for Irodori.
 cargo test --workspace
 ```
 
-License: `MIT OR 0BSD`.
+License: `0BSD`.
 
 ## License
 
